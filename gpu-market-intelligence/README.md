@@ -6,7 +6,7 @@ Read-only analysis of the Vast.ai GPU rental market, and of the economics of run
 |---|---|
 | 1. API discovery | done: `docs/phase1_api_discovery.md`, `docs/phase1_baseline_summary.md` |
 | 2. Data collection | **collector built and tested offline**; first live cycles pending (quota reset) |
-| 3. Analytics | not started |
+| 3. Analytics | **profitability model built** (`gpumi profit`, `docs/phase3_*`); market analytics pending |
 | 4. Deployment (Docker, VPS) | not started |
 
 ## What it collects, and what it can't
@@ -47,8 +47,20 @@ gpumi run                        # continuous, every 15 min, aligned to :00/:15/
 gpumi status                     # rows used today, slice freshness, sweeps in progress
 gpumi dq --hours 24              # data quality summary
 gpumi sql "SELECT gpu_family, availability_state, count(*) FROM offers GROUP BY ALL"
-.venv/bin/python -m pytest       # offline tests (fake API)
+gpumi profit --family H200 --gpus 8 --location mexico --utilization 0.7
+gpumi profit --report docs/phase3_profitability_initial.md   # full grid + sensitivities
+.venv/bin/python -m pytest       # offline tests (fake API, model math)
 ```
+
+## Profitability model
+
+`src/gpumi/profit/assumptions.toml` holds every assumption (hardware prices, electricity for
+Texas and Mexico, Vast.ai fee, utilization, price decline, taxes, resale), each with its source,
+date and confidence. Measured inputs (listing price per GPU-hour by model and offer size, GPU
+power limits) come from the collector, or from the Phase 1 snapshot. The model produces monthly
+cash flows for one node and reports CAPEX, revenue, electricity, EBITDA, depreciation, taxes,
+resale, NPV, IRR, ROI, payback and break-even utilization. Outputs label every figure [M]
+measured, [A] assumption or [E] estimate.
 
 ## Data layout (`GPUMI_DATA_DIR`, all timestamps UTC)
 

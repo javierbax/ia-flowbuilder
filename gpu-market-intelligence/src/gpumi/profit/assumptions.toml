@@ -1,0 +1,224 @@
+# Profitability model assumptions.
+# Every value is an ASSUMPTION or an EXTERNAL ESTIMATE, not measured by this project.
+# Measured inputs (Vast.ai listing prices, GPU power limits) come from collected data at run time.
+# Fields: value, kind (external_source | author_assumption), confidence (low|medium|high),
+#         as_of, source (URL or note). Edit values here; the report prints them all.
+
+[market.marketplace_fee]
+value = 0.25
+kind = "external_source"
+confidence = "medium"
+as_of = "2026-12-18"
+source = "Vast.ai FAQ (https://cdn.vast.ai/faq/): hosts receive 75% of revenue. Several 2026 third-party guides claim no host fee since 2024 (unconfirmed); run sensitivity at 0.0."
+
+[market.utilization]
+# Share of hours the GPUs are rented. NOT measured: the API does not expose confirmed rentals.
+low = 0.40
+base = 0.60
+high = 0.80
+kind = "author_assumption"
+confidence = "low"
+as_of = "2026-12-18"
+source = "No public occupancy data for a new host. Replace with the observed unavailability ratio once the collector has balanced sweeps (proxy, not confirmed rentals)."
+
+[market.price_decline_per_year]
+value = 0.15
+kind = "author_assumption"
+confidence = "low"
+as_of = "2026-12-18"
+source = "Rental prices fall as newer GPUs arrive. Late-2026 reports show some prices rising (e.g. https://www.amcompute.com/gpu-server-values), so the sign is uncertain; run 0.0 and 0.30."
+
+[market.price_basis]
+# Which measured listing price feeds revenue: all_listings | available_listings | unavailable_listings
+value = "all_listings"
+kind = "author_assumption"
+confidence = "medium"
+as_of = "2026-12-18"
+source = "Listed (asking) prices, not transaction prices. Unavailable listings may be closer to what renters pay but the API does not confirm it."
+
+[power]
+load_when_rented = 0.85        # fraction of gpu_max_power drawn while rented
+load_when_idle = 0.10          # fraction of gpu_max_power drawn while idle
+node_idle_fraction = 0.50      # non-GPU overhead drawn while idle, as a fraction of its rented level
+kind = "author_assumption"
+confidence = "medium"
+as_of = "2026-12-18"
+source = "Typical AI workloads run GPUs below their power limit; GPU power limits per model are measured from listings (gpu_max_power)."
+
+[power.node_overhead_w]
+# Non-GPU power (CPUs, RAM, disks, fans, PSU losses, NVSwitch for HGX) by build, watts while rented.
+pcie_1 = 150
+pcie_2 = 250
+pcie_4 = 500
+pcie_8 = 1000
+hgx_8_h100 = 4500   # HGX H100/H200 system ~10.2 kW max incl. 8 x 700 W GPUs
+hgx_8_b200 = 5500   # HGX B200 system ~14.3 kW max incl. 8 x 1000 W GPUs
+kind = "author_assumption"
+confidence = "medium"
+as_of = "2026-12-18"
+source = "Derived from published OEM system maximums minus GPU power; consumer nodes are author estimates."
+
+[locations.texas]
+label = "Texas, USA"
+electricity_usd_per_kwh = 0.09
+electricity_alt_usd_per_kwh = 0.072
+pue = 1.30
+internet_usd_month = 150
+import_cost_fraction = 0.0
+income_tax_rate = 0.21
+tax_depreciation = "bonus_100"   # first-year 100% bonus depreciation (US, property acquired after 2025-01-19)
+tax_depreciation_alt = "straight_line_5y"
+discount_rate = 0.12
+kind = "external_source"
+confidence = "medium"
+as_of = "2026-12-18"
+source = """Electricity: Texas commercial all-in average ~8.96 c/kWh (Aug 2026), industrial ~6.3-7.2 c/kWh, per secondary sites citing EIA Table 5.6.A (https://gridpusle.com/news/commercial-electricity-rate-hub-february-2026-eia, https://datacenterscope.com/power/electricity-cost-by-state/). Verify against EIA.
+PUE 1.30 (hot climate, own site with air cooling): author assumption. Internet $150/month business fiber: author assumption.
+Tax: 21% US federal corporate rate; Texas has no state income tax (franchise tax ~0.75% of margin ignored). 100% bonus depreciation per the 2025 US tax law: VERIFY with a tax advisor."""
+
+[locations.mexico]
+label = "Nuevo Leon, Mexico (CFE GDMTH)"
+electricity_usd_per_kwh = "derived"   # computed below from MXN components
+electricity_alt_usd_per_kwh = 0.13
+pue = 1.30
+internet_usd_month = 120
+import_cost_fraction = 0.05           # freight, customs broker, DTA; IGI assumed 0% (verify tariff code)
+income_tax_rate = 0.30                # ISR; PTU (10%) excluded: assumes no employees
+tax_depreciation = "straight_line_rate_0.30"   # computer equipment 30%/year (LISR art. 34)
+tax_depreciation_alt = "straight_line_rate_0.30"
+discount_rate = 0.12
+kind = "external_source"
+confidence = "low"
+as_of = "2026-12-18"
+source = """Electricity: CFE GDMTH Dec 2026 energy charges base 1.0470 / intermedia 1.7150 / punta 2.0003 MXN/kWh and distribution 115.34 MXN/kW-month (https://batuenergy.com/tarifas/gdmth); the division matching Nuevo Leon was not confirmed. Capacity and other charges were not found and are an author assumption. IVA excluded (creditable for a business).
+FX 19.87 MXN/USD: Banxico FIX 2026-12-14 (https://www.banxico.org.mx/apps/dao-web/4/52/Fix48.html?fecha=14-12-2026).
+Import: graphics cards and servers assumed 0% IGI under the applicable tariff code; VERIFY with a customs broker (2025-2026 tariff changes on non-FTA origins).
+Tax: ISR 30%; 30%/year depreciation for computer equipment (LISR art. 34): VERIFY with a contador."""
+
+[locations.mexico.electricity_components]
+fx_mxn_per_usd = 19.87
+energy_base_mxn = 1.0470
+energy_intermedia_mxn = 1.7150
+energy_punta_mxn = 2.0003
+share_base = 0.25            # hour mix for a 24/7 load (author approximation of the GDMTH schedule)
+share_intermedia = 0.65
+share_punta = 0.10
+distribution_mxn_kw_month = 115.34
+other_charges_mxn_kwh = 0.35 # capacity, transmission, CENACE, SCnMEM: author assumption, not sourced
+
+[opex]
+maintenance_fraction_of_capex_per_year = 0.03
+insurance_fraction_of_capex_per_year = 0.01
+labor_usd_month = 0              # owner-operated; set a value to include staff time
+kind = "author_assumption"
+confidence = "low"
+as_of = "2026-12-18"
+source = "Spares, repairs and insurance as a share of hardware cost; no quotes obtained."
+
+[finance]
+horizon_years = 3
+resale_fraction_at_end = 0.35
+resale_fraction_low = 0.15
+resale_fraction_high = 0.50
+kind = "author_assumption"
+confidence = "low"
+as_of = "2026-12-18"
+source = "Used H100 nodes ~$195k vs ~$285k new (Aug 2026, small sample: https://www.amcompute.com/gpu-server-values) suggests strong resale in a tight market; 35% after 3 years is a conservative base."
+
+# ---------------------------------------------------------------------------------------------
+# Hardware. gpu_unit_usd: price per GPU (cards) or per 8-GPU system (HGX, system_usd).
+# Build "pcie" = cards in a workstation/server; "hgx" = 8-GPU SXM baseboard system only.
+# platform_usd: CPU, motherboard, RAM, NVMe, PSU, chassis for N cards (author assumption).
+
+[platform_usd]
+pcie_1 = 1500
+pcie_2 = 2500
+pcie_4 = 6000
+pcie_8 = 14000
+kind = "author_assumption"
+confidence = "low"
+as_of = "2026-12-18"
+source = "No quotes; 8 large consumer cards need a special chassis (blower or riser builds) and may not fit at all."
+
+[gpus."RTX 3090"]
+market_names = ["RTX 3090", "RTX 3090 Ti"]   # API gpu_name(s) whose listings price this build
+build = "pcie"
+gpu_unit_usd = 1500
+condition = "used"
+spec_power_w = 350
+confidence = "medium"
+source = "Used RTX 3090 ~$1,400-1,600 (late 2026 trackers: https://www.mindstudio.ai/blog/best-local-ai-gpu-prices-2026, https://runaihome.com/blog/rtx-5090-vs-rtx-4090-vs-used-3090-local-ai-2026/)"
+
+[gpus."RTX 4090"]
+market_names = ["RTX 4090"]   # API gpu_name(s) whose listings price this build
+build = "pcie"
+gpu_unit_usd = 3000
+condition = "used"
+spec_power_w = 450
+confidence = "medium"
+source = "Used RTX 4090 ~$3,000 (Oct 2026: https://openclawdc.com/blog/how-to-buy-a-used-rtx-4090-safely/); some sources $2,300-2,800."
+
+[gpus."RTX 5090"]
+market_names = ["RTX 5090"]   # API gpu_name(s) whose listings price this build
+build = "pcie"
+gpu_unit_usd = 7000
+condition = "new"
+spec_power_w = 575
+confidence = "medium"
+source = "RTX 5090 new ~$7,000-7,249, used ~$6,500-7,850 (Dec 2026: https://freakyjolly.com/rtx-5090-price/, https://gpudojo.com/rtx-5090); MSRP $1,999 not available."
+
+[gpus."RTX PRO 6000"]
+market_names = ["RTX PRO 6000 WS"]   # API gpu_name(s) whose listings price this build
+build = "pcie"
+gpu_unit_usd = 19999
+condition = "new"
+spec_power_w = 600
+confidence = "low"
+source = "Single thin sample: median $19,999 from 5 eBay/Amazon listings (https://www.mindstudio.ai/blog/best-local-ai-gpu-prices-2026). No multi-source price found."
+
+[gpus."L40S"]
+market_names = ["L40S"]   # API gpu_name(s) whose listings price this build
+build = "pcie"
+gpu_unit_usd = 7300
+condition = "used"
+spec_power_w = 350
+confidence = "medium"
+source = "Used L40S median sold $7,300 (8 sales), range $5,500-9,000 (https://www.buysellram.com/blog/ai-gpu-market-update/, https://compute.exchange/hardware-market/used-gpus/used-l40s)"
+
+[gpus."A100"]
+market_names = ["A100 PCIE"]   # API gpu_name(s) whose listings price this build
+build = "pcie"
+gpu_unit_usd = 15700
+condition = "used"
+spec_power_w = 300
+confidence = "low"
+source = "Used A100 80GB PCIe median sold $15,700 (12 sales), asking $12,500-25,000 (https://www.buysellram.com/blog/ai-gpu-market-update/). SXM modules are cheaper ($7,000-9,500) but need an HGX A100 baseboard."
+
+[gpus."H100"]
+market_names = ["H100 SXM"]   # API gpu_name(s) whose listings price this build
+build = "hgx"
+system_usd = 285000
+system_used_usd = 195000
+condition = "new"
+spec_power_w = 700
+confidence = "medium"
+source = "8-GPU HGX H100 typical OEM ~$285k (range $250-320k); used node ~$195k Aug 2026 (https://intuitionlabs.ai/articles/data-center-gpu-prices, https://www.amcompute.com/gpu-server-values)"
+
+[gpus."H200"]
+market_names = ["H200"]   # API gpu_name(s) whose listings price this build
+build = "hgx"
+system_usd = 370000
+system_used_usd = 348500
+condition = "new"
+spec_power_w = 700
+confidence = "medium"
+source = "8-GPU HGX H200 typical ~$370k (range $320-420k); used ~$348.5k Aug 2026 (https://www.mercatus-ai.com/blog/h200-server-price, https://www.amcompute.com/gpu-server-values)"
+
+[gpus."B200"]
+market_names = ["B200"]   # API gpu_name(s) whose listings price this build
+build = "hgx"
+system_usd = 450000
+condition = "new"
+spec_power_w = 1000
+confidence = "medium"
+source = "8-GPU HGX B200 typical ~$450k (range $400-500k; BIZON from $496,728 on 2026-12-07) (https://www.mercatus-ai.com/blog/b200-server-price)"

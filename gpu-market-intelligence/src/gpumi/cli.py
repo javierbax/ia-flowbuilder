@@ -100,6 +100,42 @@ def cmd_dq(s: Settings, args) -> int:
     return 0
 
 
+def cmd_profit(s: Settings, args) -> int:
+    from pathlib import Path
+    from .profit import market as mk
+    from .profit.model import breakeven, load_assumptions, make_build
+    from .profit.report import build_report, measured_inputs, scenario_for, fmt_money, fmt_pct
+    from .profit.model import simulate
+    a = load_assumptions(Path(args.assumptions) if args.assumptions else None)
+    phase1 = Path(args.phase1)
+    m = mk.load(s.data_dir, phase1, days=args.days)
+    if args.report:
+        text = build_report(a, m)
+        Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.report).write_text(text)
+        print(f"wrote {args.report} (market data: {m.source})")
+        return 0
+    over = {}
+    if args.fee is not None:
+        over["marketplace_fee"] = args.fee
+    if args.price is not None:
+        over["price_per_gpu_hour"] = args.price
+    sc = scenario_for(a, m, args.family, args.location, args.gpus, utilization=args.utilization, **over)
+    if sc is None or not make_build(a, args.family, args.gpus, args.location).feasible:
+        print("no data or infeasible build")
+        return 1
+    r = simulate(sc)
+    be = breakeven(sc, "utilization", 0.0, 1.0)
+    print(f"{args.family} x{args.gpus} in {args.location}: price ${sc.price_per_gpu_hour:.3f}/GPU-h, "
+          f"util {fmt_pct(sc.utilization)}, fee {fmt_pct(sc.marketplace_fee)}")
+    print(f"CAPEX {fmt_money(sc.build.capex)} | month 1: host revenue {fmt_money(r.month1['host_revenue'])}, "
+          f"electricity {fmt_money(r.month1['electricity'])}, EBITDA {fmt_money(r.month1['ebitda'])}")
+    print(f"IRR after tax {fmt_pct(r.irr_annual)} (pre-tax {fmt_pct(r.irr_pretax_annual)}), NPV {fmt_money(r.npv)}, "
+          f"ROI {fmt_pct(r.roi)}, payback {r.payback_months or '> horizon'} months, "
+          f"break-even utilization {'> 100%' if be is None else fmt_pct(be)}")
+    return 0
+
+
 def _has_pandas() -> bool:
     try:
         import pandas  # noqa: F401
@@ -121,12 +157,23 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--limit", type=int, default=50)
     d = sub.add_parser("dq", help="data quality summary")
     d.add_argument("--hours", type=int, default=24)
+    pr = sub.add_parser("profit", help="profitability model (one scenario, or --report for the full grid)")
+    pr.add_argument("--family", default="RTX 5090")
+    pr.add_argument("--gpus", type=int, default=8)
+    pr.add_argument("--location", choices=["texas", "mexico"], default="texas")
+    pr.add_argument("--utilization", type=float, default=None)
+    pr.add_argument("--fee", type=float, default=None, help="marketplace fee override, e.g. 0.25")
+    pr.add_argument("--price", type=float, default=None, help="price per GPU-hour override (USD)")
+    pr.add_argument("--assumptions", default=None, help="path to an assumptions TOML")
+    pr.add_argument("--phase1", default="data/phase1/phase1_observations_20261218.json.gz")
+    pr.add_argument("--days", type=int, default=7, help="collector data window")
+    pr.add_argument("--report", default=None, help="write the full Markdown report to this path")
     args = p.parse_args(argv)
 
     s = Settings.from_env()
     setup_logging(s.log_level)
     handlers = {"collect-once": cmd_collect_once, "run": cmd_run, "status": cmd_status,
-                "sql": cmd_sql, "dq": cmd_dq}
+                "sql": cmd_sql, "dq": cmd_dq, "profit": cmd_profit}
     return handlers[args.cmd](s, args)
 
 
