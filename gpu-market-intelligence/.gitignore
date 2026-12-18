@@ -1,0 +1,8 @@
+.env
+*.key
+__pycache__/
+.venv/
+.pytest_cache/
+# collector output (Phase 2+) stays local; Phase 1 baseline is committed on purpose
+data/*
+!data/phase1/
