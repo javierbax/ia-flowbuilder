@@ -1,8 +1,10 @@
 .env
 *.key
 __pycache__/
+*.egg-info/
 .venv/
 .pytest_cache/
-# collector output (Phase 2+) stays local; Phase 1 baseline is committed on purpose
+# collector output stays local; the Phase 1 baseline is committed on purpose
 data/*
 !data/phase1/
+!.env.example
