@@ -15,7 +15,7 @@ GPUs propias en **Texas** o **México (Nuevo León)**.
 | Fase | Estado |
 |---|---|
 | 1. Investigación de la API | Terminada |
-| 2. Colector de datos | Construido y probado sin conexión (18 tests); **primera corrida real pendiente** (cuota diaria agotada el 18-dic, se reinicia a las 00:00 UTC) |
+| 2. Colector de datos | **Funcionando con la API real desde el 19-dic 00:10 UTC**: 4 ciclos sin errores, 169–182 filas por ciclo, 15 recorridos completos. Corre en el contenedor temporal de la sesión; para que sea permanente falta la Fase 4 |
 | 3. Análisis | **Modelo de rentabilidad terminado** (27 tests); falta el análisis de mercado con datos de varios días |
 | 4. Despliegue (Docker/VPS) | No iniciada |
 
@@ -155,7 +155,7 @@ Mediana en USD por GPU-hora, de todos los anuncios. Son precios **publicados**, 
 3. **Conseguir cotizaciones reales** de hardware (sobre todo B200, H200 y RTX PRO 6000) y la tarifa CFE
    de la división correcta.
 4. **Pendientes técnicos:**
-   - Primera corrida real del colector y acumular días de datos.
+   - Acumular días de datos con el colector (ya está corriendo).
    - Análisis de mercado: tendencias de precio y oferta, geografía y comparación 1/2/4/8 GPUs.
    - Despliegue con Docker en Ubuntu o VPS (Fase 4).
 
