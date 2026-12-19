@@ -170,7 +170,8 @@ class Result:
     book_depreciation_month: float
 
 
-def simulate(s: Scenario) -> Result:
+def simulate(s: Scenario, metrics: bool = True) -> Result:
+    """metrics=False skips NPV/IRR (cash flows only), for inner loops."""
     capex = s.build.capex
     months = s.horizon_months
     kw = node_power_kw(s)
@@ -212,14 +213,15 @@ def simulate(s: Scenario) -> Result:
                   "electricity_per_rented_gpu_hour": elec_month / (s.n_gpus * HOURS_PER_MONTH * s.utilization)
                   if s.utilization > 0 else float("inf")}
     r_m = (1 + s.discount_rate) ** (1 / 12) - 1
-    npv_v = npv(r_m, cfs)
+    npv_v = npv(r_m, cfs) if metrics else float("nan")
     cum, payback = 0.0, None
     for i, c in enumerate(cfs):
         cum += c
         if i > 0 and cum >= 0 and payback is None:
             payback = i
     total = sum(cfs)
-    return Result(s, cfs, pre, m1, npv_v, annualize(irr(cfs)), annualize(irr(pre)), payback,
+    return Result(s, cfs, pre, m1, npv_v, annualize(irr(cfs)) if metrics else None,
+                  annualize(irr(pre)) if metrics else None, payback,
                   total / capex if capex else float("nan"), total, resale, (capex - resale) / months)
 
 
@@ -229,7 +231,7 @@ def npv(rate_m: float, cfs: list[float]) -> float:
 
 def irr(cfs: list[float]) -> float | None:
     """Monthly IRR by bisection; None when cash flows never change sign or no root in range."""
-    lo, hi = -0.9999, 10.0
+    lo, hi = -0.95, 10.0
     f_lo, f_hi = npv(lo, cfs), npv(hi, cfs)
     if math.isnan(f_lo) or f_lo * f_hi > 0:
         return None

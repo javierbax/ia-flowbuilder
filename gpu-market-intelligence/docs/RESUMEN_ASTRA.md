@@ -15,8 +15,8 @@ GPUs propias en **Texas** o **México (Nuevo León)**.
 | Fase | Estado |
 |---|---|
 | 1. Investigación de la API | Terminada |
-| 2. Colector de datos | **Funcionando con la API real desde el 19-dic 00:10 UTC**: 4 ciclos sin errores, 169–182 filas por ciclo, 15 recorridos completos. Corre en el contenedor temporal de la sesión; para que sea permanente falta la Fase 4 |
-| 3. Análisis | **Modelo de rentabilidad terminado** (27 tests); falta el análisis de mercado con datos de varios días |
+| 2. Colector de datos | **Funcionando con la API real desde el 19-dic 00:10 UTC**, sin errores. Hubo un hueco de 00:30 a 04:42 UTC porque se reinició el contenedor de la sesión; los datos históricos están intactos, porque el colector solo agrega archivos. Para que corra de forma permanente falta la Fase 4 (VPS) |
+| 3. Análisis | Modelo de rentabilidad terminado. **Análisis de piloto de 1–2 GPU terminado** (sección 10). En total 35 tests. Falta el análisis de mercado con datos de varios días |
 | 4. Despliegue (Docker/VPS) | No iniciada |
 
 ---
@@ -149,9 +149,11 @@ Mediana en USD por GPU-hora, de todos los anuncios. Son precios **publicados**, 
 
 ## 8. Decisiones abiertas y próximos pasos
 
-1. **¿Registrar una máquina como host en Vast.ai?** Desbloquearía las métricas de rentas confirmadas,
-   que hoy son el dato que más falta.
-2. **Confirmar la comisión real de Vast.ai para hosts** (25% contra 0%). Es el supuesto que más cambia el resultado.
+1. **¿Registrar una máquina como host en Vast.ai?** Según la documentación, daría acceso a las métricas *globales*
+   de GPUs rentadas y disponibles, con historia. **No está verificado**, y probablemente exige al menos una
+   máquina activa (sección 10).
+2. **La comisión real sigue sin confirmarse.** La única forma de medirla es publicar una máquina a un precio
+   conocido y comparar ese precio con el que ven los clientes.
 3. **Conseguir cotizaciones reales** de hardware (sobre todo B200, H200 y RTX PRO 6000) y la tarifa CFE
    de la división correcta.
 4. **Pendientes técnicos:**
@@ -167,4 +169,75 @@ Mediana en USD por GPU-hora, de todos los anuncios. Son precios **publicados**, 
 - `docs/phase1_baseline_summary.md`: foto inicial del mercado.
 - `docs/phase3_profitability_initial.md`: reporte completo (todas las configuraciones y sensibilidades).
 - `docs/phase3_profitability_notes.md`: interpretación.
+- `docs/phase3_host_research.md`: requisitos para ser host, acceso a métricas, comisión y precios de hardware revalidados.
+- `docs/phase3_pilot_viability.md`: piloto de 1–2 GPU, análisis inverso y sensibilidades (`gpumi pilot`).
+- `docs/phase3_profitability_20261219.md`: modelo completo actualizado con los datos del colector y los precios revalidados.
 - `README.md`: instalación y comandos.
+
+---
+
+## 10. Piloto pequeño (1–2 GPU) — investigación del 19-dic-2026
+
+### Requisitos para ser host [D = documentación oficial]
+- Se necesita una **cuenta separada** de la de cliente, y aceptar el acuerdo de host.
+- Ubuntu Server 22.04 o 24.04. La verificación es automática.
+- **RAM del sistema de al menos 0.95 × la VRAM total.** Por ejemplo, 2× RTX PRO 6000 requieren 192 GB. Con la RAM DDR5
+  en máximos (dic-2026), esto encarece mucho los pilotos con tarjetas grandes.
+- 2 núcleos de CPU por GPU, SSD con 200 GB dedicados a Docker.
+- **Internet de 500/500 Mbps con IPv4 pública** (CGNAT no sirve) y 5 puertos por GPU.
+- Confiabilidad mayor al 90%.
+
+### Métricas globales (machine_read)
+- [V] Nuestra key de cliente recibe 401 en `/metrics/gpu/current|history|locations` (re-probado el 19-dic).
+- [D] La documentación dice que **una "host API key"** da datos de **todo el marketplace**: GPUs rentadas y disponibles
+  (verificadas y no verificadas) y precios p10/mediana/p90 de las rentadas, con historia por rango de fechas.
+  No son solo los datos de tu máquina.
+- El SDK oficial maneja la respuesta `needs_machine`, lo que indica que **un host sin máquina activa no las recibe**.
+- **No verificado**: el acceso real, cuánta historia se conserva y si "rented" significa renta confirmada.
+  No se debe asumir que registrarse da acceso.
+
+### Comisión
+- FAQ oficial (sin fecha): el host recibe el 75%.
+- Actualización oficial de junio 2024: se eliminó la comisión al host y se reemplazó por un "recargo interno"
+  cuyo monto no se publica.
+- El JSON de la API no separa la comisión.
+- **Desconocida, entre 0% y ~25% del precio publicado.** El modelo usa 25% como caso conservador y muestra 0/10/15%.
+
+### Precios de hardware revalidados [A] (por tarjeta, usada; ventas completadas cuando las hay)
+| GPU | Precio | GPU | Precio |
+|---|---|---|---|
+| RTX 3090 | $1,625 | RTX PRO 6000 | $15,750 (nueva $18,000) |
+| RTX 4090 | $3,250 | L40S | $8,500 (solo precios pedidos) |
+| RTX 5090 | $5,000 (nueva ~$7,000) | A100 80GB PCIe | $15,500 |
+
+Los distribuidores mayoristas no publican precios (solo dan cotización). Los precios de tarjetas usadas subieron entre septiembre y diciembre de 2026.
+
+### Resultado del piloto [E]
+Supuestos: sin renta de local, internet existente ($0), sin personal, uso del 60%, comisión del 25% y caída de precio de renta del 15% anual.
+Payback = mes en que el flujo acumulado llega a 0, **sin contar la reventa** del equipo.
+
+- **Ningún piloto de 1 o 2 GPU recupera la inversión en 36 meses en el caso base**, ni en Texas ni en México.
+- **Precio de renta necesario para recuperar en 24 meses**, contra el precio medido hoy [M]:
+  - RTX 4090: ~$0.90–0.97/h contra $0.44 (2.0–2.2×).
+  - RTX 5090: ~$1.25 contra $0.60 (2.0–2.2×).
+  - RTX PRO 6000: ~$3.25 contra $1.42 (2.3×).
+  - L40S: 2.7–2.9×.
+  - A100 y 3090: ~4×.
+- **Precio máximo de tarjeta para recuperar en 24 meses** (Texas, comisión del 25%, 2 GPU):
+  - 4090: $518 contra $3,250.
+  - 5090: $1,071 contra $5,000.
+  - PRO 6000: $4,371 contra $15,750.
+  - Con comisión 0%: 4090 $1,467, 5090 $2,327, PRO 6000 $7,359.
+  - **La tarjeta tendría que costar entre el 15% y el 47% de lo que cuesta hoy.**
+- **2 GPU es un poco mejor que 1** porque reparte la plataforma, pero no cambia la conclusión.
+- **Mejor escenario simultáneo** (comisión 0% y uso del 90%, 1 GPU): payback de ~29–31 meses con 4090, 5090 o PRO 6000.
+  Es el único caso de la matriz de sensibilidad que entra en 36 meses, y no en 24.
+- Las variables que más mueven el resultado, en orden: uso, comisión, caída del precio de renta, internet dedicado
+  (si hay que contratarlo, ningún piloto funciona) y reutilizar una PC que ya tienes (la 4090 baja a ~52 meses).
+- La 3090 no cubre ni la plataforma: la renta, ~$0.17/h, es demasiado baja.
+
+**Conclusión:** con los precios de hardware de dic-2026, que están inflados por la escasez de memoria, y los precios de renta
+publicados en Vast, **un piloto pequeño no se paga en 18 ni en 24 meses**. Solo tendría sentido como **experimento
+barato para obtener datos**: registrarse como host con una tarjeta que ya tengas, para verificar el acceso a las métricas globales,
+la comisión real y el uso real de una máquina nueva. No conviene como negocio rentable en sí. En el modelo de 8 GPU, solo **B200×8**
+sale positivo en el caso base (TIR ~22% en Texas).

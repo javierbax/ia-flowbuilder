@@ -41,7 +41,7 @@ def test_builds():
     assert not make_build(A, "H100", 4, "texas").feasible       # HGX only as 8
     assert make_build(A, "H100", 8, "texas").capex == 285000
     mx = make_build(A, "RTX 4090", 4, "mexico")
-    assert mx.import_capex == pytest.approx((4 * 3000 + 6000) * 0.05)
+    assert mx.import_capex == pytest.approx((4 * A["gpus"]["RTX 4090"]["gpu_unit_usd"] + 6000) * 0.05)
     assert "chassis" in make_build(A, "RTX 5090", 8, "texas").note
 
 

@@ -9,7 +9,14 @@ value = 0.25
 kind = "external_source"
 confidence = "medium"
 as_of = "2026-12-18"
-source = "Vast.ai FAQ (https://cdn.vast.ai/faq/): hosts receive 75% of revenue. Several 2026 third-party guides claim no host fee since 2024 (unconfirmed); run sensitivity at 0.0."
+# Effective share of the LISTED renter price (dph_base) that does not reach the host. NOT verified (2026-12-19):
+#  - Vast FAQ (undated, https://cdn.vast.ai/faq/): hosts keep 75%, Vast 25%.
+#  - Vast June 2024 product update (https://vast.ai/article/june-2024-product-update): host fee removed,
+#    replaced by an undisclosed "internal surcharge"; hosts earn the price they set.
+#  - docs.vast.ai host pages (payment, earning, optimization-guide) state no percentage.
+#  - Listing JSON exposes dph_base == search.gpuCostPerHour with no surcharge field, so the split of the
+#    listed price cannot be measured from the API. 0.25 is kept as the conservative bound; see sensitivities.
+source = "Conflicting official statements: FAQ 75/25 vs June-2024 update 'host fee removed, internal surcharge' (rate undisclosed). Effective fee on listed price is unknown in [0, ~0.25]."
 
 [market.utilization]
 # Share of hours the GPUs are rented. NOT measured: the API does not expose confirmed rentals.
@@ -143,56 +150,66 @@ source = "No quotes; 8 large consumer cards need a special chassis (blower or ri
 [gpus."RTX 3090"]
 market_names = ["RTX 3090", "RTX 3090 Ti"]   # API gpu_name(s) whose listings price this build
 build = "pcie"
-gpu_unit_usd = 1500
+gpu_unit_usd = 1625
 condition = "used"
 spec_power_w = 350
 confidence = "medium"
-source = "Used RTX 3090 ~$1,400-1,600 (late 2026 trackers: https://www.mindstudio.ai/blog/best-local-ai-gpu-prices-2026, https://runaihome.com/blog/rtx-5090-vs-rtx-4090-vs-used-3090-local-ai-2026/)"
+price_range_usd = [1555, 1706]
+source = "Revalidated 2026-12-19. eBay SOLD medians: $1,608 (1,112 sales/90d, https://www.pcprice.watch/search/RTX3090), $1,629 (249 US sales, https://gpusold.com/gpu/rtx-3090-24), $1,650 (94 sales, https://www.soldcomps.io/comps/rtx-3090); 30-day median $1,706. No new retail supply."
 
 [gpus."RTX 4090"]
 market_names = ["RTX 4090"]   # API gpu_name(s) whose listings price this build
 build = "pcie"
-gpu_unit_usd = 3000
+gpu_unit_usd = 3250
 condition = "used"
 spec_power_w = 450
 confidence = "medium"
-source = "Used RTX 4090 ~$3,000 (Oct 2026: https://openclawdc.com/blog/how-to-buy-a-used-rtx-4090-safely/); some sources $2,300-2,800."
+price_range_usd = [2706, 3499]
+source = "Revalidated 2026-12-19. eBay SOLD median $3,247 (264 sales/90d, range $3,088-3,499); Nov tracker $2,706 (98 sales, https://www.pcprice.watch/gpu-buying-guide/rtx-4090-price-used-and-specs); $3,199 used on Dec 17 (https://bestvaluegpu.com/history/new-and-used-rtx-4090-price-history-and-specs/). Rising trend."
 
 [gpus."RTX 5090"]
 market_names = ["RTX 5090"]   # API gpu_name(s) whose listings price this build
 build = "pcie"
-gpu_unit_usd = 7000
-condition = "new"
+gpu_unit_usd = 5000
+condition = "used"
 spec_power_w = 575
-confidence = "medium"
-source = "RTX 5090 new ~$7,000-7,249, used ~$6,500-7,850 (Dec 2026: https://freakyjolly.com/rtx-5090-price/, https://gpudojo.com/rtx-5090); MSRP $1,999 not available."
+confidence = "low"
+price_range_usd = [4799, 5600]
+new_unit_usd = 6995
+source = "Revalidated 2026-12-19. Used eBay $4,799-5,009 (asking/tracker, not sold: https://bestvaluegpu.com/history/new-and-used-rtx-5090-price-history-and-specs/). New US retail $6,499-7,485 (Tom's Hardware tracker via https://aliteq.com/gpu-price-surge, https://videocardprices.com/card/nvidia-rtx-5090/); MSRP $1,999 unavailable."
 
 [gpus."RTX PRO 6000"]
 market_names = ["RTX PRO 6000 WS"]   # API gpu_name(s) whose listings price this build
 build = "pcie"
-gpu_unit_usd = 19999
-condition = "new"
+gpu_unit_usd = 15750
+condition = "used"
 spec_power_w = 600
 confidence = "low"
-source = "Single thin sample: median $19,999 from 5 eBay/Amazon listings (https://www.mindstudio.ai/blog/best-local-ai-gpu-prices-2026). No multi-source price found."
+price_range_usd = [14500, 17000]
+new_unit_usd = 17999.99
+source = "Revalidated 2026-12-19. Used SOLD $15,000-16,500 (Max-Q $14,500-15,000) (https://siliconcents.com/gpus/nvidia/rtx-pro-6000-blackwell/); lowest used ask $17,000, new $17,999.99 at Amazon (https://videocardprices.com/card/nvidia-rtx-pro-6000-blackwell/); refurbished $19,300-20,000. No public distributor price list (quote-only)."
 
 [gpus."L40S"]
 market_names = ["L40S"]   # API gpu_name(s) whose listings price this build
 build = "pcie"
-gpu_unit_usd = 7300
+gpu_unit_usd = 8500
 condition = "used"
 spec_power_w = 350
-confidence = "medium"
-source = "Used L40S median sold $7,300 (8 sales), range $5,500-9,000 (https://www.buysellram.com/blog/ai-gpu-market-update/, https://compute.exchange/hardware-market/used-gpus/used-l40s)"
+confidence = "low"
+price_range_usd = [7300, 10349]
+new_unit_usd = 12799
+source = "Revalidated 2026-12-19. No sold data found. eBay asks $7,300-10,349; tracker used low $8,799 (https://gpudojo.com/l40s, Nov 2026); certified refurbished $12,799. Earlier sold median $7,300 (8 sales) is stale; prices rose Sep-Nov 2026."
 
 [gpus."A100"]
 market_names = ["A100 PCIE"]   # API gpu_name(s) whose listings price this build
 build = "pcie"
-gpu_unit_usd = 15700
+gpu_unit_usd = 15500
 condition = "used"
 spec_power_w = 300
 confidence = "low"
-source = "Used A100 80GB PCIe median sold $15,700 (12 sales), asking $12,500-25,000 (https://www.buysellram.com/blog/ai-gpu-market-update/). SXM modules are cheaper ($7,000-9,500) but need an HGX A100 baseboard."
+price_range_usd = [15100, 18000]
+new_unit_usd = 22500
+source = "Revalidated 2026-12-19. eBay SOLD median ~$15,500 for 80GB PCIe (7 sales, IQR $15,100-18,000; https://brandmediaworks.com/insights/nvidia-gpu-purchase-price); asks $15,950-17,499; refurbished dealer $22,500 (https://aliteq.com/a100-price)."
 
 [gpus."H100"]
 market_names = ["H100 SXM"]   # API gpu_name(s) whose listings price this build
@@ -222,3 +239,29 @@ condition = "new"
 spec_power_w = 1000
 confidence = "medium"
 source = "8-GPU HGX B200 typical ~$450k (range $400-500k; BIZON from $496,728 on 2026-12-07) (https://www.mercatus-ai.com/blog/b200-server-price)"
+
+# ---------------------------------------------------------------------------------------------
+# Small pilot (1-2 PCIe GPUs) at an existing site: no facility rent, no colocation, no staff.
+[pilot]
+facility_usd_month = 0             # requested: no incremental facility rental cost
+internet_usd_month_existing = 0    # existing line already meets Vast minimums (500/500 Mbps, public IPv4, ports)
+# If not, a dedicated line costs the location's internet_usd_month (Texas 150, Mexico 120).
+platform_ex_ram_usd = { pcie_1 = 1200, pcie_2 = 1900 }   # CPU (>=2 cores/GPU), board, PSU, case, 1 TB NVMe + 250 GB boot SSD
+ram_usd_per_gb = 30
+ram_usd_per_gb_low = 15
+ram_usd_per_gb_high = 45
+ram_sizes_gb = [32, 48, 64, 96, 128, 192, 256, 384]
+payback_targets_months = [18, 24, 36]
+kind = "author_assumption"
+confidence = "low"
+as_of = "2026-12-19"
+source = """Vast verification minimums (https://docs.vast.ai/host/verification-stages.md, read 2026-12-19): system RAM >= 0.95 x total GPU VRAM, 2 physical CPU cores per GPU, SSD with a 200 GB dedicated Docker drive + 20 GB free root, 500/500 Mbps, public IPv4 (no CGNAT), 5 forwarded ports per GPU, Ubuntu Server 22.04/24.04, reliability > 90%.
+RAM price: DDR5 at an all-time high in Dec 2026; 64 GB DDR5 RDIMM ~$2,800-3,000 open market mid-2026 (~$44-47/GB, https://info.fusionww.com/blog/rdimm-shortages-and-the-shift-in-server-shipments); desktop DDR5 kits are cheaper per GB. $30/GB is an author midpoint, range $15-45."""
+
+[pilot.vram_gb]
+"RTX 3090" = 24
+"RTX 4090" = 24
+"RTX 5090" = 32
+"RTX PRO 6000" = 96
+"L40S" = 48
+"A100" = 80

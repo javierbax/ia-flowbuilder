@@ -126,7 +126,21 @@ def from_phase1(path: Path) -> MarketInputs:
 
 
 def load(data_dir: Path, phase1_path: Path, days: int = 7) -> MarketInputs:
+    """Collector data per GPU name; names the collector has not swept yet come from the Phase 1 snapshot."""
     m = None
     if (Path(data_dir) / "parquet" / "offers").exists():
         m = from_collector(data_dir, days)
-    return m or from_phase1(phase1_path)
+    p1 = from_phase1(phase1_path) if Path(phase1_path).exists() else None
+    if m is None:
+        if p1 is None:
+            raise FileNotFoundError("no collector data and no Phase 1 snapshot")
+        return p1
+    if p1 is None:
+        return m
+    have = {r["gpu_name"] for r in m.rows}
+    extra = [dict(r, source="phase1") for r in p1.rows if r["gpu_name"] not in have]
+    if not extra:
+        return m
+    names = sorted({r["gpu_name"] for r in extra})
+    return MarketInputs(f"{m.source}; Phase 1 snapshot for {len(names)} GPU names not yet swept "
+                        f"({len(extra)} offers)", f"{m.window}; Phase 1 {p1.window}", m.rows + extra)

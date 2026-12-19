@@ -6,7 +6,7 @@ Read-only analysis of the Vast.ai GPU rental market, and of the economics of run
 |---|---|
 | 1. API discovery | done: `docs/phase1_api_discovery.md`, `docs/phase1_baseline_summary.md` |
 | 2. Data collection | **collector built and tested offline**; first live cycles pending (quota reset) |
-| 3. Analytics | **profitability model built** (`gpumi profit`, `docs/phase3_*`); market analytics pending |
+| 3. Analytics | **profitability model built** (`gpumi profit`, `gpumi pilot`, `docs/phase3_*`); market analytics pending |
 | 4. Deployment (Docker, VPS) | not started |
 
 ## What it collects, and what it can't
@@ -49,6 +49,7 @@ gpumi dq --hours 24              # data quality summary
 gpumi sql "SELECT gpu_family, availability_state, count(*) FROM offers GROUP BY ALL"
 gpumi profit --family H200 --gpus 8 --location mexico --utilization 0.7
 gpumi profit --report docs/phase3_profitability_initial.md   # full grid + sensitivities
+gpumi pilot                     # 1-2 GPU pilots: reverse payback (max GPU price for 18/24/36 mo), sensitivities
 .venv/bin/python -m pytest       # offline tests (fake API, model math)
 ```
 

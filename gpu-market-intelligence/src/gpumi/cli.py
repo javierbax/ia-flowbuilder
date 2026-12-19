@@ -100,6 +100,19 @@ def cmd_dq(s: Settings, args) -> int:
     return 0
 
 
+def cmd_pilot(s: Settings, args) -> int:
+    from pathlib import Path
+    from .profit import market
+    from .profit.model import load_assumptions
+    from .profit.pilot import build_pilot_report
+    a = load_assumptions(Path(args.assumptions) if args.assumptions else None)
+    m = market.load(s.data_dir, Path(args.phase1), args.days)
+    Path(args.report).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.report).write_text(build_pilot_report(a, m))
+    print(f"wrote {args.report} (market data: {m.source})")
+    return 0
+
+
 def cmd_profit(s: Settings, args) -> int:
     from pathlib import Path
     from .profit import market as mk
@@ -157,6 +170,12 @@ def main(argv: list[str] | None = None) -> int:
     q.add_argument("--limit", type=int, default=50)
     d = sub.add_parser("dq", help="data quality summary")
     d.add_argument("--hours", type=int, default=24)
+    pl = sub.add_parser("pilot", help="1-2 GPU pilot report: reverse payback, 1 vs 2 GPUs, sensitivities")
+    pl.add_argument("--assumptions", default=None)
+    pl.add_argument("--phase1", default="data/phase1/phase1_observations_20261218.json.gz")
+    pl.add_argument("--days", type=int, default=7)
+    pl.add_argument("--report", default="docs/phase3_pilot_viability.md")
+
     pr = sub.add_parser("profit", help="profitability model (one scenario, or --report for the full grid)")
     pr.add_argument("--family", default="RTX 5090")
     pr.add_argument("--gpus", type=int, default=8)
@@ -173,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     s = Settings.from_env()
     setup_logging(s.log_level)
     handlers = {"collect-once": cmd_collect_once, "run": cmd_run, "status": cmd_status,
-                "sql": cmd_sql, "dq": cmd_dq, "profit": cmd_profit}
+                "sql": cmd_sql, "dq": cmd_dq, "profit": cmd_profit, "pilot": cmd_pilot}
     return handlers[args.cmd](s, args)
 
 
